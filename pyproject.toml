@@ -26,7 +26,7 @@ classifiers = [
 dependencies = [
   "dramatiq[redis]>=1.17,<2",
   "prometheus-client>=0.20,<1",
-  "redis>=5,<6",
+  "redis>=5,<9",
   "repolens-core>=0.1,<1",
   "repolens-api>=0.1,<1",
 ]
