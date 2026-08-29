@@ -24,7 +24,7 @@ classifiers = [
   "Topic :: Software Development :: Quality Assurance",
 ]
 dependencies = [
-  "dramatiq[redis]>=1.17,<2",
+  "dramatiq[redis]>=1.17,<3",
   "prometheus-client>=0.20,<1",
   "redis>=5,<6",
   "repolens-core>=0.1,<1",
