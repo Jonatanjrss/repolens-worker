@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repolens-worker"
+dynamic = ["version"]
+description = "Safe asynchronous RepoLens analysis worker"
+readme = {file = "README.md", content-type = "text/markdown"}
+requires-python = ">=3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Jonatanjrss"}]
+maintainers = [{name = "Jonatanjrss"}]
+keywords = ["code-analysis", "dramatiq", "github", "repolens", "worker"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: No Input/Output (Daemon)",
+  "Intended Audience :: Developers",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = [
+  "dramatiq[redis]>=1.17,<2",
+  "prometheus-client>=0.20,<1",
+  "redis>=5,<6",
+  "repolens-core>=0.1,<1",
+  "repolens-api>=0.1,<1",
+]
+
+[project.optional-dependencies]
+dev = ["mypy>=1.10", "pytest>=8", "pytest-cov>=5", "ruff>=0.6"]
+release = ["build>=1.2", "twine>=6"]
+
+[project.scripts]
+repolens-worker-enqueue = "repolens_worker.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Jonatanjrss/repolens-worker"
+Documentation = "https://github.com/Jonatanjrss/repolens-worker#readme"
+Repository = "https://github.com/Jonatanjrss/repolens-worker.git"
+Issues = "https://github.com/Jonatanjrss/repolens-worker/issues"
+Changelog = "https://github.com/Jonatanjrss/repolens-worker/blob/main/CHANGELOG.md"
+
+[tool.setuptools.dynamic]
+version = {attr = "repolens_worker.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["repolens_worker*"]
+exclude = ["tests*"]
+namespaces = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+packages = ["repolens_worker"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=repolens_worker --cov-fail-under=85"

@@ -1,0 +1,59 @@
+services:
+  api:
+    image: python:3.13-slim
+    command:
+      - sh
+      - -c
+      - >-
+        pip install --no-cache-dir "repolens-api==${REPOLENS_API_VERSION:-0.1.0}" &&
+        python -c "import asyncio; from app.db import engine; from app.models import Base; exec('async def init():\\n    async with engine.begin() as conn:\\n        await conn.run_sync(Base.metadata.create_all)'); asyncio.run(init())" &&
+        uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment:
+      REPOLENS_DATABASE_URL: postgresql+asyncpg://repolens:repolens@postgres:5432/repolens
+      REPOLENS_ADMIN_API_KEY: ${REPOLENS_ADMIN_API_KEY:-local-admin-key}
+      PYTHONPATH: /app
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+    ports: ["${REPOLENS_API_PORT:-8000}:8000"]
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: repolens
+      POSTGRES_PASSWORD: repolens
+      POSTGRES_DB: repolens
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U repolens"], interval: 2s, timeout: 2s, retries: 20}
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 2s, timeout: 1s, retries: 20}
+
+  worker:
+    build: .
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      REPO_API_URL: http://api:8000
+      REPO_PROJECT_ID: ${REPO_PROJECT_ID:-development-project}
+      REPO_API_TOKEN: ${REPO_API_TOKEN:-development-token}
+      METRICS_PORT: "9000"
+    depends_on:
+      redis: {condition: service_healthy}
+      api: {condition: service_healthy}
+    read_only: true
+    tmpfs: /tmp:size=256m
+    user: app
+    mem_limit: 512m
+    cpus: 1.0
+  smoke:
+    build: .
+    command: ["python", "-m", "repolens_worker.smoke"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis: {condition: service_healthy}
